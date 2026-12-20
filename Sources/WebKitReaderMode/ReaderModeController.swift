@@ -6,16 +6,20 @@ public final class ReaderModeController {
   public private(set) weak var webView: WKWebView?
   public let cache: any ReaderModeCache
   public let scheme: String
+  /// The world the extractor script was installed in.
+  public let contentWorld: WKContentWorld
   public private(set) var state: ReaderModeState = .unavailable
 
   public init(
     webView: WKWebView,
     cache: any ReaderModeCache,
-    scheme: String = ReaderModeScheme.defaultScheme
+    scheme: String = ReaderModeScheme.defaultScheme,
+    contentWorld: WKContentWorld = .page
   ) {
     self.webView = webView
     self.cache = cache
     self.scheme = scheme
+    self.contentWorld = contentWorld
   }
 
   public func checkReadability() async -> ReaderModeState {
@@ -30,8 +34,8 @@ public final class ReaderModeController {
     }
 
     do {
-      let rawValue = try await evaluateJavaScriptString(
-        "window.__WebKitReaderMode.checkReadability()"
+      let rawValue = try await callString(
+        "return window.__WebKitReaderMode.checkReadability()"
       )
       if let nextState = ReaderModeState(rawValue: rawValue) {
         state = nextState
@@ -50,8 +54,8 @@ public final class ReaderModeController {
       throw ReaderModeError.webViewUnavailable
     }
 
-    let json = try await evaluateJavaScriptString(
-      "JSON.stringify(window.__WebKitReaderMode.extractArticle())"
+    let json = try await callString(
+      "return JSON.stringify(window.__WebKitReaderMode.extractArticle())"
     )
     guard json != "null",
       let data = json.data(using: .utf8),
@@ -94,30 +98,32 @@ public final class ReaderModeController {
   public func setStyle(_ style: ReaderStyle) async throws {
     let data = try JSONEncoder().encode(style)
     let json = String(decoding: data, as: UTF8.self)
+    // The reader page's own script, served by the scheme, runs in the page's world.
     let script = "window.__WebKitReaderModePage && window.__WebKitReaderModePage.applyStyle(\(json))"
     try await evaluateJavaScriptVoid(script)
   }
 
-  private func evaluateJavaScriptString(_ script: String) async throws -> String {
+  /// Calls the extractor in its world, where the page's scripts cannot reach it.
+  private func callString(_ functionBody: String) async throws -> String {
     guard let webView else {
       throw ReaderModeError.webViewUnavailable
     }
 
     return try await withCheckedThrowingContinuation { continuation in
-      webView.evaluateJavaScript(script) { result, error in
-        if let error {
+      webView.callAsyncJavaScript(functionBody, arguments: [:], in: nil, in: contentWorld) { result in
+        switch result {
+        case .failure(let error):
           continuation.resume(
             throwing: ReaderModeError.scriptEvaluationFailed(error.localizedDescription)
           )
-          return
-        }
-
-        if let result = result as? String {
-          continuation.resume(returning: result)
-        } else {
-          continuation.resume(
-            throwing: ReaderModeError.scriptEvaluationFailed("Expected JavaScript string result.")
-          )
+        case .success(let value):
+          if let value = value as? String {
+            continuation.resume(returning: value)
+          } else {
+            continuation.resume(
+              throwing: ReaderModeError.scriptEvaluationFailed("Expected JavaScript string result.")
+            )
+          }
         }
       }
     }

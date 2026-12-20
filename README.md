@@ -28,15 +28,21 @@ view:
 ```swift
 let configuration = WKWebViewConfiguration()
 let readerInstallation = try configuration.installReaderMode(
-  cache: MemoryReaderModeCache()
+  cache: MemoryReaderModeCache(),
+  contentWorld: .world(name: "MyBrowser")
 )
 
 let webView = WKWebView(frame: .zero, configuration: configuration)
 let readerMode = ReaderModeController(
   webView: webView,
-  cache: readerInstallation.cache
+  cache: readerInstallation.cache,
+  contentWorld: readerInstallation.contentWorld
 )
 ```
+
+Pass a content world of your own: the extractor then runs where the page's
+scripts cannot see it or change what it returns. Without one it runs in the
+page's world, as it did before.
 
 After a navigation finishes, check whether reader mode is available:
 
