@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 @preconcurrency import WebKit
 import WebKitReaderMode

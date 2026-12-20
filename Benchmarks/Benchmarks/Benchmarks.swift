@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Benchmarks for WebKitReaderMode hot paths.
 //
 // Run from this directory (Benchmarks/):

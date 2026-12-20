@@ -1,0 +1,8 @@
+WebKitReaderMode
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Includes Readability.js and Readability-readerable.js by Mozilla
+(https://github.com/mozilla/readability), unmodified, under the Apache
+License, Version 2.0: Sources/WebKitReaderMode/Resources/Readability, with
+its licence beside it.

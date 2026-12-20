@@ -88,3 +88,7 @@ styling, platform integration, and common pitfalls.
 
 The repository also includes a runnable macOS example browser in
 [Examples/ReaderModeBrowser](Examples/ReaderModeBrowser).
+
+## License
+
+Apache License, Version 2.0: see [LICENSE](LICENSE). Readability.js is Mozilla's, under the same licence: see [NOTICE](NOTICE).
